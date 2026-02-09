@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Roblox Level Calculator</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 16px}
+    h1{font-size:22px;margin:0 0 18px}
+    .card{border:1px solid #ddd;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+    label{display:block;font-weight:600;margin:10px 0 6px}
+    input{width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:10px;font-size:16px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .out{margin-top:14px;padding:12px;border-radius:12px;background:#f7f7f7}
+    .out div{margin:6px 0}
+    small{color:#666}
+  </style>
+</head>
+<body>
+  <h1>Escape Obbies $/sec + Cost Calculator (Level 5 anchored)</h1>
+  <div class="card">
+    <div class="row">
+      <div>
+        <label>Income at Level 5</label>
+        <input id="incomeL5" type="number" step="any" placeholder="e.g. 117000000" />
+        <small>Use raw number (117M = 117000000)</small>
+      </div>
+      <div>
+        <label>Cost from Level 5 → 6</label>
+        <input id="cost56" type="number" step="any" placeholder="e.g. 40" />
+        <small>Raw number (Qi etc. not required)</small>
+      </div>
+    </div>
+
+    <label style="margin-top:12px;">Target Level</label>
+    <input id="targetLevel" type="number" step="1" min="1" placeholder="e.g. 27" />
+
+    <div class="out" id="output">
+      <div><b>Income at target:</b> —</div>
+      <div><b>Total cost (Level 5 → target):</b> —</div>
+    </div>
+
+    <small>
+      Model: Income scales ×3.05 per 5 levels after level 5. Cost scales ×1.5 per level.
+    </small>
+  </div>
+
+<script>
+  const incomeMult5 = 3.05;   // per 5 levels (income)
+  const costMult = 1.5;       // per level (cost)
+
+  function fmt(n){
+    if (!isFinite(n)) return "—";
+    const abs = Math.abs(n);
+    const units = [
+      {v:1e15,s:"Q"}, {v:1e12,s:"T"}, {v:1e9,s:"B"}, {v:1e6,s:"M"}, {v:1e3,s:"K"}
+    ];
+    for (const u of units){
+      if (abs >= u.v) return (n/u.v).toFixed(2).replace(/\.00$/,"") + u.s;
+    }
+    return n.toFixed(2).replace(/\.00$/,"");
+  }
+
+  function compute(){
+    const incomeL5 = parseFloat(document.getElementById("incomeL5").value);
+    const cost56 = parseFloat(document.getElementById("cost56").value);
+    const L = parseInt(document.getElementById("targetLevel").value, 10);
+
+    let incomeAt = NaN;
+    let totalCost = NaN;
+
+    if (isFinite(incomeL5) && isFinite(L) && L >= 1){
+      // Income at target (anchored at level 5)
+      incomeAt = incomeL5 * Math.pow(incomeMult5, (L - 5) / 5);
+    }
+
+    if (isFinite(cost56) && isFinite(L) && L > 5){
+      // Total cost from 5->6 through (L-1)->L
+      // Sum_{i=0}^{(L-6)} cost56 * (1.5^i)
+      const steps = L - 5; // number of upgrades from 5 to L
+      totalCost = cost56 * (Math.pow(costMult, steps) - 1) / (costMult - 1);
+      // Optional rounding like the game:
+      totalCost = Math.round(totalCost);
+    } else if (isFinite(L) && L <= 5){
+      totalCost = 0;
+    }
+
+    document.getElementById("output").innerHTML = `
+      <div><b>Income at target:</b> ${fmt(incomeAt)} /sec</div>
+      <div><b>Total cost (Level 5 → target):</b> ${fmt(totalCost)}</div>
+    `;
+  }
+
+  ["incomeL5","cost56","targetLevel"].forEach(id=>{
+    document.getElementById(id).addEventListener("input", compute);
+  });
+</script>
+</body>
+</html>
